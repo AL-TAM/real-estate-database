@@ -1,11 +1,4 @@
--- =====================================================================
--- Real Estate Property Management Database
--- =====================================================================
-
--- =====================================================================
--- TASK 4: DATABASE SCHEMA CREATION (DDL)
--- =====================================================================
-
+-- This script drops and recreates real_estate_db. Run it on a disposable MySQL instance.
 DROP DATABASE IF EXISTS real_estate_db;
 CREATE DATABASE real_estate_db;
 USE real_estate_db;
@@ -125,9 +118,7 @@ CREATE TABLE Property_Contractor (
   CONSTRAINT fk_pc_contractor foreign key (ContractorID) references Contractor(ContractorID)
 );
 
--- =====================================================================
--- TASK 5: DATABASE POPULATION (DML)
--- =====================================================================
+-- Sample data with placeholder contact numbers and IDs
 
 INSERT INTO Tenant VALUES (1, 'Ahmed', 'Al Mansoori', 100000001, '000000000000001');
 INSERT INTO Tenant VALUES (2, 'Fatima', 'Al Hashimi', 100000002, '000000000000002');
@@ -238,7 +229,8 @@ INSERT INTO Property_Contractor VALUES (6, 1);
 INSERT INTO Property_Contractor VALUES (6, 3);
 INSERT INTO Property_Contractor VALUES (6, 5);
 INSERT INTO Property_Contractor VALUES (7, 5);
--- Select statements to check all the tables were created and filled properly
+
+-- Check the sample rows
 SELECT * FROM Tenant;
 SELECT * FROM Property;
 SELECT * FROM Lease;
@@ -250,50 +242,44 @@ SELECT * FROM Request;
 SELECT * FROM Property_Staff;
 SELECT * FROM Property_Contractor;
 
--- =====================================================================
--- TASK 5: QUERIES
--- =====================================================================
+-- Reports
 
--- (a) Name(s) of the property(ies) with the greatest number of servicing contractors.
--- Step 1: a view with the number of contractors for each property.
+-- Properties with the most contractors, including ties
 CREATE VIEW Contractor_Count (PropertyID, Num_contractors) AS
 SELECT PropertyID, COUNT(*)
 FROM Property_Contractor
 GROUP BY PropertyID;
 
--- Step 2: the properties whose count is the highest.
 SELECT P.Name
 FROM Property P, Contractor_Count CC
 WHERE P.PropertyID = CC.PropertyID
 AND CC.Num_contractors >= ALL (SELECT Num_contractors FROM Contractor_Count);
 
--- (b) Name(s) of the property(ies) leased only under commercial leases.
--- Step 1: a view with only the commercial leases.
+-- Properties with commercial leases only
 CREATE VIEW Commercial_Lease AS
 SELECT * FROM Lease
 WHERE Type = 'Commercial';
 
--- Step 2: properties with a commercial lease and no residential lease.
 SELECT DISTINCT P.Name
 FROM Property P, Commercial_Lease CL
 WHERE P.PropertyID = CL.PropertyID
 AND P.PropertyID NOT IN (SELECT PropertyID FROM Lease
 WHERE Type = 'Residential');
 
--- (c) Names of contractors who serviced at least two different properties.
+-- Contractors working at two or more properties
 SELECT C.Name
 FROM Contractor C, Property_Contractor PC
 WHERE C.ContractorID = PC.ContractorID
 GROUP BY C.ContractorID, C.Name
 HAVING COUNT(*) >= 2;
 
--- (d) Total payments for each payment category, grouped by lease.
+-- Payments by lease and category
 SELECT LeaseID, Category, SUM(Amount)
 FROM Payment
 GROUP BY LeaseID, Category
 ORDER BY LeaseID, Category;
 
--- (e) Names of staff members not assigned to any maintenance request.
+-- Staff with no assigned maintenance requests
 SELECT First_name, Last_name
 FROM Staff
 WHERE StaffID NOT IN (SELECT StaffID FROM Request);

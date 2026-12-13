@@ -19,12 +19,26 @@ fi
 
 banner "Real Estate Property Management Database | Demo"
 echo "MySQL client: $MYSQL"
+read -r -p "This drops and recreates real_estate_db. Continue? [y/N] " answer
+[[ "$answer" == [yY] ]] || exit 0
 read -r -p "MySQL user [root]: " MUSER; MUSER="${MUSER:-root}"
 read -r -s -p "MySQL password (leave empty if none): " MPASS; echo
 
-CNF="$(mktemp)"; trap 'rm -f "$CNF"' EXIT
-{ echo "[client]"; echo "user=$MUSER"; echo "password=\"$MPASS\""; [ -n "${MYSQL_SOCKET:-}" ] && echo "socket=$MYSQL_SOCKET"; } > "$CNF"
-chmod 600 "$CNF"
+umask 077
+CNF="$(mktemp)" || exit 1; trap 'rm -f "$CNF"' EXIT
+write_option() {
+  local value="$2"
+  value="${value//\\/\\\\}"
+  value="${value//\"/\\\"}"
+  printf '%s="%s"\n' "$1" "$value"
+}
+{
+  echo "[client]"
+  write_option user "$MUSER"
+  write_option password "$MPASS"
+  if [ -n "${MYSQL_SOCKET:-}" ]; then write_option socket "$MYSQL_SOCKET"; fi
+} > "$CNF" || exit 1
+unset MPASS
 m() { "$MYSQL" --defaults-extra-file="$CNF" "$@"; }
 
 if ! m -e "SELECT VERSION();" >/dev/null 2>&1; then
@@ -33,29 +47,29 @@ if ! m -e "SELECT VERSION();" >/dev/null 2>&1; then
 fi
 echo "Connected to MySQL $(m -N -e 'SELECT VERSION();')."
 
-banner "Step 1 of 6: Build the database (10 tables, 100 tuples)"
-echo "Running demo/00_build.sql ..."
-if m < demo/00_build.sql > build_log.txt 2>&1; then
+banner "Step 1 of 6: Build the database (10 tables, 100 rows)"
+echo "Running real_estate_db.sql ..."
+if m < real_estate_db.sql > build_log.txt 2>&1; then
   echo "Done. Database real_estate_db is ready."
 else
   echo "The build failed. See build_log.txt"; read -r -p "Press Enter to close." _; exit 1
 fi
 pause
 
-banner "Step 2 of 6: The tables and their tuples"
-m -t -vvv real_estate_db < demo/01_tables.sql
+banner "Step 2 of 6: Row counts by table"
+m -t -vvv real_estate_db < demo/01_tables.sql || exit 1
 pause
 
 banner "Step 3 of 6: Query (a) | Properties with the most contractors"
-m -t -vvv real_estate_db < demo/02_query_a.sql; pause
+m -t -vvv real_estate_db < demo/02_query_a.sql || exit 1; pause
 banner "Step 3 of 6: Query (b) | Properties under commercial leases only"
-m -t -vvv real_estate_db < demo/03_query_b.sql; pause
+m -t -vvv real_estate_db < demo/03_query_b.sql || exit 1; pause
 banner "Step 3 of 6: Query (c) | Contractors with at least two properties"
-m -t -vvv real_estate_db < demo/04_query_c.sql; pause
+m -t -vvv real_estate_db < demo/04_query_c.sql || exit 1; pause
 banner "Step 3 of 6: Query (d) | Total payments per category for each lease"
-m -t -vvv real_estate_db < demo/05_query_d.sql; pause
+m -t -vvv real_estate_db < demo/05_query_d.sql || exit 1; pause
 banner "Step 3 of 6: Query (e) | Staff with no maintenance request"
-m -t -vvv real_estate_db < demo/06_query_e.sql; pause
+m -t -vvv real_estate_db < demo/06_query_e.sql || exit 1; pause
 
 banner "Step 4 of 6: The constraints reject bad data"
 echo "Each insert below breaks a rule, so MySQL must refuse it with an ERROR:"

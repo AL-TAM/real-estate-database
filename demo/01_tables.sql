@@ -1,4 +1,4 @@
-SHOW TABLES;
+SHOW FULL TABLES WHERE Table_type = 'BASE TABLE';
 
 SELECT 'Tenant' AS Relation, COUNT(*) AS Tuples FROM Tenant
 UNION ALL SELECT 'Property', COUNT(*) FROM Property
